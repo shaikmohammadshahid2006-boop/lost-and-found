@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: lost-and-found-backend
+    runtime: node
+    plan: free
+    rootDir: lost-and-found-webapp/src/Server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        value: https://yllgmsciotmegdbitffu.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: CORS_ORIGIN
+        value: https://lost-and-found-aura-coders.vercel.app

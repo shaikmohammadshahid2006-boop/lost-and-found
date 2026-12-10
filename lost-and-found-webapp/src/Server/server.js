@@ -9,9 +9,18 @@ const authenticateRequest = require('./authMiddleware');
 
 const app = express();
 
+const corsOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
+  : null;
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cors());
+app.use(
+  cors({
+    origin: corsOrigins && corsOrigins.length > 0 ? corsOrigins : true,
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
 
 const upload = multer({
   storage: multer.memoryStorage(),
