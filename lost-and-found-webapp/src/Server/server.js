@@ -9,15 +9,27 @@ const authenticateRequest = require('./authMiddleware');
 
 const app = express();
 
-const corsOrigins = process.env.CORS_ORIGIN
+const configuredOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
-  : null;
+  : [];
+
+const VERCEL_ORIGIN_PATTERN = /^https:\/\/lost-and-found(?:-[a-z0-9-]+)?\.vercel\.app$/i;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(
   cors({
-    origin: corsOrigins && corsOrigins.length > 0 ? corsOrigins : true,
+    origin(origin, callback) {
+      if (
+        !origin ||
+        origin === 'http://localhost:3000' ||
+        configuredOrigins.includes(origin) ||
+        VERCEL_ORIGIN_PATTERN.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin not allowed by CORS: ${origin}`));
+    },
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
