@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/getAllItems", "destination": "/api/index" },
+    { "source": "/getLostItems", "destination": "/api/index" },
+    { "source": "/claimItem/(.*)", "destination": "/api/index" },
+    { "source": "/feedback", "destination": "/api/index" },
+    { "source": "/health", "destination": "/api/index" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

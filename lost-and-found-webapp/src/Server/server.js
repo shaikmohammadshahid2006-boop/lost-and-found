@@ -270,9 +270,9 @@ app.use('/feedback', authenticateRequest, require('./routes/feedback'));
 app.use('/foundItemImages', express.static(path.join(__dirname, 'foundItemImages')));
 app.use('/lostItemImages', express.static(path.join(__dirname, 'lostItemImages')));
 
-// Serve React production build when present (e.g., on Cloud Run)
+// Serve React production build when running as a standalone Node server (not on Vercel)
 const buildDir = path.join(__dirname, '../../build');
-if (fs.existsSync(path.join(buildDir, 'index.html'))) {
+if (!process.env.VERCEL && fs.existsSync(path.join(buildDir, 'index.html'))) {
   app.use(express.static(buildDir));
   app.get('*', (req, res) => {
     res.sendFile(path.join(buildDir, 'index.html'));
@@ -284,6 +284,10 @@ if (fs.existsSync(path.join(buildDir, 'index.html'))) {
 }
 
 const port = process.env.PORT || 5000;
-app.listen(port, () => {
-  console.log(`Server is running on port ${port} (connected to Supabase with JWT auth)`);
-});
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`Server is running on port ${port} (connected to Supabase with JWT auth)`);
+  });
+}
+
+module.exports = app;
