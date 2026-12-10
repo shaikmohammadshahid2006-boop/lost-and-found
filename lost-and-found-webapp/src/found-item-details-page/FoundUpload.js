@@ -5,6 +5,7 @@ import image from "./bg.jpeg";
 import Switch from 'react-switch';
 import dark from './darkbg.jpg';
 import { useAuth } from '../AuthContext';
+import { API_BASE_URL } from '../apiConfig';
 
 const FoundUpload = (props) => {
   const { getAuthHeaders } = useAuth();
@@ -51,7 +52,7 @@ const FoundUpload = (props) => {
     formData.append('isIdentifiable', isIdentifiable);
     formData.append('itemImage', itemImage);
 
-    const host = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+    const host = API_BASE_URL;
     try {
       const authHeaders = await getAuthHeaders();
       await axios.post(`${host}/api/submitFoundItem`, formData, {

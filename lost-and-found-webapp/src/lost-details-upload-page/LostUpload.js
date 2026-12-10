@@ -4,6 +4,7 @@ import './lost.css';
 import image from './bg.jpeg';
 import dark from './darkbg.jpg';
 import { useAuth } from '../AuthContext';
+import { API_BASE_URL } from '../apiConfig';
 
 const LostUpload = (props) => {
   const { getAuthHeaders } = useAuth();
@@ -33,7 +34,7 @@ const LostUpload = (props) => {
     formData.append('itemImage', itemImage);
     formData.append('place', place);
 
-    const host = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+    const host = API_BASE_URL;
     try {
       const authHeaders = await getAuthHeaders();
       await axios.post(`${host}/api/submitLostItem`, formData, {

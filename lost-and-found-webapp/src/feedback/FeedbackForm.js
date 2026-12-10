@@ -3,6 +3,7 @@ import './feedback.css';
 import { Button, TextField } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useAuth } from '../AuthContext';
+import { API_BASE_URL } from '../apiConfig';
 
 const CssTextField = styled(TextField)({
   '& .MuiOutlinedInput-root': {
@@ -22,7 +23,7 @@ const CssTextField = styled(TextField)({
 const FeedbackForm = (props) => {
   const { getAuthHeaders } = useAuth();
   const [details, setDetails] = React.useState({ email: "", feedback: "" });
-  const host = process.env.REACT_APP_API_URL || "http://localhost:5000";
+  const host = API_BASE_URL;
 
   const onChange = async (e) => {
     setDetails({ ...details, [e.target.name]: e.target.value })

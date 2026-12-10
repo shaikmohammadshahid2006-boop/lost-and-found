@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
@@ -74,7 +75,7 @@ function mapLostItemRow(row) {
   };
 }
 
-app.get('/', (req, res) => {
+app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok', service: 'Lost and Found API (Supabase)' });
 });
 
@@ -268,6 +269,19 @@ app.use('/feedback', authenticateRequest, require('./routes/feedback'));
 // Local image fallback if any legacy files exist
 app.use('/foundItemImages', express.static(path.join(__dirname, 'foundItemImages')));
 app.use('/lostItemImages', express.static(path.join(__dirname, 'lostItemImages')));
+
+// Serve React production build when present (e.g., on Cloud Run)
+const buildDir = path.join(__dirname, '../../build');
+if (fs.existsSync(path.join(buildDir, 'index.html'))) {
+  app.use(express.static(buildDir));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(buildDir, 'index.html'));
+  });
+} else {
+  app.get('/', (req, res) => {
+    res.status(200).json({ status: 'ok', service: 'Lost and Found API (Supabase)' });
+  });
+}
 
 const port = process.env.PORT || 5000;
 app.listen(port, () => {

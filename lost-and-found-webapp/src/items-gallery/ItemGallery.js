@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import loading from "./loading.gif";
 import dark from './dark.jpg';
 import { useAuth } from '../AuthContext';
+import { API_BASE_URL } from '../apiConfig';
 
 const ItemGallery = (props) => {
   const { getAuthHeaders } = useAuth();
@@ -22,7 +23,7 @@ const ItemGallery = (props) => {
   const [year, setYear] = useState('');
   const [contactNumber, setContactNumber] = useState('');
   const { category } = useParams();
-  const host = process.env.REACT_APP_API_URL || "http://localhost:5000";
+  const host = API_BASE_URL;
 
   // API call
   const url = `${host}/getAllItems`;

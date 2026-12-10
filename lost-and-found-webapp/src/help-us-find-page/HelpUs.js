@@ -6,6 +6,7 @@ import loading from "./loading.gif";
 import { Link } from "react-router-dom";
 import dark from "./dark.jpg";
 import { useAuth } from '../AuthContext';
+import { API_BASE_URL } from '../apiConfig';
 
 
 
@@ -14,7 +15,7 @@ const HelpUs = (props) => {
 
   const [fetched, setFetched] = useState(false);
   const [lostItems, setItems] = useState([]);
-  const host = process.env.REACT_APP_API_URL || "http://localhost:5000";
+  const host = API_BASE_URL;
   const [spinner, setSpinner] = React.useState(true);
   // API call
   const url = `${host}/getLostItems`;

@@ -4,6 +4,7 @@ import './details.css'
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from '@mui/material';
 import dark from './dark.jpg';
 import { useAuth } from '../AuthContext';
+import { API_BASE_URL } from '../apiConfig';
 
 const ItemDetails = (props) => {
     const { getAuthHeaders } = useAuth();
@@ -20,7 +21,7 @@ const ItemDetails = (props) => {
     const [year, setYear] = useState('');
     const [contactNumber, setContactNumber] = useState('');
 
-    const host = process.env.REACT_APP_API_URL || "http://localhost:5000";
+    const host = API_BASE_URL;
 
     // API call
     const url = `${host}/getAllItems`;
