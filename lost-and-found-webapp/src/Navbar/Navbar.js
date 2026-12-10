@@ -6,44 +6,46 @@ import './Navbar.css';
 import Switch from 'react-switch';
 import { GiHamburgerMenu } from 'react-icons/gi';
 import { FaTimes } from 'react-icons/fa';
-import user from './images/user.png'
-import email from './images/profile.png'
-import logout from './images/logout.png'
+import userIcon from './images/user.png';
+import emailIcon from './images/profile.png';
+import logoutIcon from './images/logout.png';
 import { useAuth } from '../AuthContext';
 
 const Navbar = (props) => {
   const [isDropdownOpen, setDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isProfileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const toggleDropdown = () => {
-    setDropdownOpen(!isDropdownOpen);
+    setDropdownOpen((prev) => !prev);
   };
 
   const toggleMobileMenu = () => {
-    setMobileMenuOpen(!isMobileMenuOpen);
+    setMobileMenuOpen((prev) => !prev);
   };
 
-  const handleProfile = () => {
-    let subMenu = document.getElementById("sub-menu");
-    subMenu.classList.toggle("open-menu");
-  }
+  const toggleProfileMenu = () => {
+    setProfileMenuOpen((prev) => !prev);
+  };
 
   const { user: authUser, signOut } = useAuth();
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
+    setProfileMenuOpen(false);
     await signOut();
     navigate('/login', { replace: true });
   };
 
+  const navLinkClass = ({ isActive }) => (isActive ? 'is-active' : undefined);
+
   return (
-    <div className={`header__middle ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
+    <header className={`header__middle ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
       <div className="container">
         <div className="row">
-          {/* Logo */}
           <div className="header__middle__logo">
-            <NavLink exact to="/">
-              <img src={logo} alt="logo" />
+            <NavLink to={authUser ? '/home' : '/login'} aria-label="Lost and Found Home">
+              <img src={logo} alt="Lost and Found logo" />
             </NavLink>
             <Switch
               checked={props.theme === 'dark'}
@@ -57,50 +59,58 @@ const Navbar = (props) => {
               height={25}
               width={57}
               className="theme-toggle-switch"
+              aria-label="Toggle dark mode"
             />
           </div>
 
-          {/* Hamburger Menu (Mobile View) */}
-          <div className="hamburger-menu" onClick={toggleMobileMenu}>
-            {isMobileMenuOpen ? (
-              <FaTimes className="close-icon" />
-            ) : (
-              <GiHamburgerMenu />
-            )}
-          </div>
+          <button
+            type="button"
+            className="hamburger-menu icon-button-reset"
+            onClick={toggleMobileMenu}
+            aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={isMobileMenuOpen}
+          >
+            {isMobileMenuOpen ? <FaTimes className="close-icon" aria-hidden="true" /> : <GiHamburgerMenu aria-hidden="true" />}
+          </button>
 
-          {/* Nav Items (Desktop and Mobile View) */}
           <div className={`header__middle__menus ${isMobileMenuOpen ? 'mobile-menu-open' : ''}`}>
-            <nav className="main-nav">
+            <nav className="main-nav" aria-label="Primary navigation">
               <ul className={`main-menu ${isMobileMenuOpen ? 'mobile-view' : ''}`}>
                 <li className={`menu-item ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
-                  <NavLink exact activeClassName="is-active" to="/home">
+                  <NavLink className={navLinkClass} to="/home">
                     Home
                   </NavLink>
                 </li>
                 <li className={`menu-item ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
-                  <NavLink activeClassName="is-active" to="/about">
+                  <NavLink className={navLinkClass} to="/about">
                     About
                   </NavLink>
                 </li>
                 <li
                   className={`menu-item ${props.theme === 'dark' ? 'dark-mode' : ''}`}
-                  onMouseEnter={toggleDropdown}
-                  onMouseLeave={toggleDropdown}
+                  onMouseEnter={() => setDropdownOpen(true)}
+                  onMouseLeave={() => setDropdownOpen(false)}
                 >
-                  <NavLink activeClassName="is-active" to="#">
-                    Report <FiChevronDown />
-                  </NavLink>
+                  <button
+                    type="button"
+                    className="icon-button-reset"
+                    onClick={toggleDropdown}
+                    aria-expanded={isDropdownOpen}
+                    aria-haspopup="true"
+                    style={{ fontWeight: 600, padding: '8px 0' }}
+                  >
+                    Report <FiChevronDown aria-hidden="true" />
+                  </button>
                   {isDropdownOpen && (
                     <div className="dropdown">
                       <ul className={`dropdown-menu ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
                         <li>
-                          <NavLink activeClassName="is-active" to="/found">
+                          <NavLink className={navLinkClass} to="/found" onClick={() => setDropdownOpen(false)}>
                             Report Found Item
                           </NavLink>
                         </li>
                         <li>
-                          <NavLink activeClassName="is-active" to="/lost">
+                          <NavLink className={navLinkClass} to="/lost" onClick={() => setDropdownOpen(false)}>
                             Report Lost Item
                           </NavLink>
                         </li>
@@ -109,55 +119,79 @@ const Navbar = (props) => {
                   )}
                 </li>
                 <li className={`menu-item ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
-                  <NavLink activeClassName="is-active" to="/items">
+                  <NavLink className={navLinkClass} to="/items">
                     Items Gallery
                   </NavLink>
                 </li>
                 <li className={`menu-item ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
-                  <NavLink activeClassName="is-active" to="/helpusfind">
+                  <NavLink className={navLinkClass} to="/helpusfind">
                     Help Us Find
                   </NavLink>
                 </li>
                 <li className={`menu-item ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
-                  <NavLink activeClassName="is-active" to="/faq">
+                  <NavLink className={navLinkClass} to="/my-activity">
+                    My Activity
+                  </NavLink>
+                </li>
+                <li className={`menu-item ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
+                  <NavLink className={navLinkClass} to="/faq">
                     FAQ
                   </NavLink>
                 </li>
                 <li className={`menu-item ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
-                  <NavLink activeClassName="is-active" to="/feedback">
+                  <NavLink className={navLinkClass} to="/feedback">
                     Feedback
                   </NavLink>
                 </li>
-                {authUser &&
-                  (<li className={`menu-item ${props.theme === 'dark' ? 'dark-mode' : ''} ps-3`}>
-                    <img src={user} onClick={handleProfile} alt="user_image" className='user-pic' />
-                  </li>)}
+                {authUser && (
+                  <li className={`menu-item ${props.theme === 'dark' ? 'dark-mode' : ''} ps-3`}>
+                    <button
+                      type="button"
+                      className="icon-button-reset"
+                      onClick={toggleProfileMenu}
+                      aria-label="Account menu"
+                      aria-expanded={isProfileMenuOpen}
+                    >
+                      <img src={userIcon} alt="User profile" className="user-pic" />
+                    </button>
+                  </li>
+                )}
               </ul>
 
-              {authUser &&
-                (<div className={`sub-menu-wrap ${props.theme === 'dark' ? 'dark-mode' : ''}`} id="sub-menu">
+              {authUser && (
+                <div
+                  className={`sub-menu-wrap ${isProfileMenuOpen ? 'open-menu' : ''} ${props.theme === 'dark' ? 'dark-mode' : ''}`}
+                  id="sub-menu"
+                >
                   <div className={`sub-menu ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
                     <div className={`user-info ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
-                      <img src={user} alt="user_image" />
+                      <img src={userIcon} alt="" aria-hidden="true" />
                       <h5>{authUser.user_metadata?.full_name || authUser.email}</h5>
                     </div>
                     <hr />
                     <div className={`sub-menu-item ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
-                      <img src={email} alt="email" />
-                      <p style={{ fontSize: "14px", paddingTop: "16px", fontWeight:"400" }}>{authUser.email}</p>
+                      <img src={emailIcon} alt="" aria-hidden="true" />
+                      <p style={{ fontSize: '14px', paddingTop: '16px', fontWeight: '400' }}>{authUser.email}</p>
                     </div>
                     <div className={`sub-menu-item logout ${props.theme === 'dark' ? 'dark-mode' : ''}`}>
-                      <img src={logout} alt="logout" style={{cursor:"pointer"}}/>
-                      <p onClick={handleSignOut} style={{ fontSize: "14px", paddingTop: "16px",  fontWeight:"400" , cursor:"pointer"}}>Logout</p>
+                      <img src={logoutIcon} alt="" aria-hidden="true" />
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        className="icon-button-reset"
+                        style={{ fontSize: '14px', paddingTop: '6px', fontWeight: '400' }}
+                      >
+                        Logout
+                      </button>
                     </div>
                   </div>
-                </div>)
-              }
+                </div>
+              )}
             </nav>
           </div>
         </div>
       </div>
-    </div>
+    </header>
   );
 };
 

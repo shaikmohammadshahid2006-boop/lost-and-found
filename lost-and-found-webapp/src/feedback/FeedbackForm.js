@@ -1,148 +1,147 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './feedback.css';
-import { Button, TextField } from '@mui/material';
+import { Alert, Button, TextField } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useAuth } from '../AuthContext';
-import { API_BASE_URL } from '../apiConfig';
+import { authFetchJson } from '../utils/apiClient';
 
 const CssTextField = styled(TextField)({
   '& .MuiOutlinedInput-root': {
-    '& fieldset': {
-      borderColor: 'grey'
-    },
-    '&:hover fieldset': {
-      borderColor: 'grey',
-    },
-    '&.Mui-focused fieldset': {
-      borderColor: 'purple',
-    },
-
+    '& fieldset': { borderColor: 'grey' },
+    '&:hover fieldset': { borderColor: 'grey' },
+    '&.Mui-focused fieldset': { borderColor: 'purple' },
   },
-}); 
+});
 
 const FeedbackForm = (props) => {
-  const { getAuthHeaders } = useAuth();
-  const [details, setDetails] = React.useState({ email: "", feedback: "" });
-  const host = API_BASE_URL;
+  const { getAuthHeaders, user } = useAuth();
+  const [details, setDetails] = useState({ email: user?.email || '', feedback: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
 
-  const onChange = async (e) => {
-    setDetails({ ...details, [e.target.name]: e.target.value })
-  }
+  const onChange = (e) => {
+    setDetails({ ...details, [e.target.name]: e.target.value });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setStatusMessage({ type: '', text: '' });
+    setSubmitting(true);
 
-    // API call
-    const url = `${host}/feedback`;
-    const authHeaders = await getAuthHeaders();
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        ...authHeaders,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email: details.email, feedback: details.feedback })
-    });
+    try {
+      await authFetchJson('/feedback', getAuthHeaders, {
+        method: 'POST',
+        body: JSON.stringify({ email: details.email, feedback: details.feedback }),
+      });
+      setDetails({ email: user?.email || '', feedback: '' });
+      setStatusMessage({ type: 'success', text: 'Thank you! Your feedback has been submitted.' });
+    } catch (error) {
+      setStatusMessage({ type: 'error', text: error.message || 'Unable to submit feedback.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    const json = await response.json();
-    console.log(json);
-    setDetails({ email: "", feedback: "" });
-  }
+  const isDark = props.theme === 'dark';
+  const FieldComponent = isDark ? CssTextField : TextField;
 
   return (
     <>
-      <div className={`body ${props.theme === 'dark' ? 'dark-mode' : ''}`}></div>
-      <div className="addnotes " style={{ paddingTop: "50px", margin: "auto" }}>
-        <div className=" right ps-5 pe-5 pt-4 mb-5" style={{ backgroundColor: `${props.theme === 'dark' ? '#333' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : '#333'}` }}>
+      <div className={`body ${isDark ? 'dark-mode' : ''}`} />
+      <div className="addnotes" style={{ paddingTop: '50px', margin: 'auto' }}>
+        <div
+          className="right ps-5 pe-5 pt-4 mb-5"
+          style={{
+            backgroundColor: isDark ? '#333' : '',
+            color: isDark ? '#f5f5f5' : '#333',
+          }}
+        >
           <div className="d-flex justify-content-center mb-2">
-            <h3 style={{ fontWeight: "bold", fontFamily: '"Mons", sans-serif' }}>Feedback Form</h3>
+            <h1 style={{ fontWeight: 'bold', fontFamily: '"Mons", sans-serif', fontSize: '1.75rem' }}>
+              Feedback Form
+            </h1>
           </div>
-          <p className="mb-4 text-center">Thank you for taking your time to provide feedback. We appreciate hearing from you and will review your comments carefully.</p>
+          <p className="mb-4 text-center">
+            Thank you for taking your time to provide feedback. We appreciate hearing from you and will review your comments carefully.
+          </p>
 
-          <form className={`feedback-form ${props.theme === 'dark' ? 'dark-mode' : ''}`} onSubmit={handleSubmit}>
+          {statusMessage.text && (
+            <div className="mb-3" role="status" aria-live="polite">
+              <Alert severity={statusMessage.type}>{statusMessage.text}</Alert>
+            </div>
+          )}
+
+          <form className={`feedback-form ${isDark ? 'dark-mode' : ''}`} onSubmit={handleSubmit}>
             <div className="mb-4">
-              <p className='container' style={{ marginBottom: "6px" }}>Email</p>
-              {props.theme === 'dark' ? (
-                <CssTextField variant="outlined" color="secondary" type="email" onChange={onChange} value={details.email} placeholder='Email' id="email" name="email" InputProps={{ style: { borderRadius: '10px', color: '#f5f5f5', } }} />
-              ) : (
-                <TextField variant="outlined" color="secondary" type="email" onChange={onChange} value={details.email} placeholder='Email' id="email" name="email" InputProps={{ style: { borderRadius: '10px', color: '#333', } }} />
-              )}
+              <label htmlFor="email" className="container d-block" style={{ marginBottom: '6px' }}>
+                Email
+              </label>
+              <FieldComponent
+                variant="outlined"
+                color="secondary"
+                type="email"
+                onChange={onChange}
+                value={details.email}
+                placeholder="Email"
+                id="email"
+                name="email"
+                required
+                InputProps={{ style: { borderRadius: '10px', color: isDark ? '#f5f5f5' : '#333' } }}
+              />
             </div>
 
-            <h6 className="container mt-4" style={{ marginBottom: "-1px" }}>How would you rate us?</h6>
-            <div className='container-star '>
-              <div className="star-widget">
-                <input type="radio" name="rate" id="rate-5" />
-                <label htmlFor="rate-5" className='fas fa-star' ></label>
-
-                <input type="radio" name="rate" id="rate-4" />
-                <label htmlFor="rate-4" className='fas fa-star'></label>
-
-                <input type="radio" name="rate" id="rate-3" />
-                <label htmlFor="rate-3" className='fas fa-star'></label>
-
-                <input type="radio" name="rate" id="rate-2" />
-                <label htmlFor="rate-2" className='fas fa-star'></label>
-
-                <input type="radio" name="rate" id="rate-1" />
-                <label htmlFor="rate-1" className='fas fa-star'></label>
-                <header></header>
+            <fieldset className="mt-4" style={{ border: 'none', padding: 0 }}>
+              <legend className="container" style={{ marginBottom: '-1px', fontSize: '1rem', fontWeight: 500 }}>
+                How would you rate us?
+              </legend>
+              <div className="container-star">
+                <div className="star-widget">
+                  {[5, 4, 3, 2, 1].map((rating) => (
+                    <React.Fragment key={rating}>
+                      <input type="radio" name="rate" id={`rate-${rating}`} aria-label={`${rating} stars`} />
+                      <label htmlFor={`rate-${rating}`} className="fas fa-star" />
+                    </React.Fragment>
+                  ))}
+                  <header />
+                </div>
               </div>
-            </div>
+            </fieldset>
 
             <div className="my-3">
-              <p className="container" style={{ marginBottom: "6px" }}>Please share your feedback</p>
-              {props.theme === 'dark' ? (
-    <CssTextField
-      type="text"
-      placeholder='Share you experience or suggestions'
-      multiline
-      rows={5}
-      onChange={onChange}
-      value={details.feedback}
-      id="feedback"
-      name="feedback"
-      color="secondary"
-      variant="outlined"
-      required
-      InputProps={{
-        style: {
-          borderRadius: '20px',
-          color: '#f5f5f5',
-        },
-      }}
-    />
-  ) : (
-    <TextField
-      type="text"
-      placeholder='Share you experience or suggestions'
-      multiline
-      rows={5}
-      onChange={onChange}
-      value={details.feedback}
-      id="feedback"
-      name="feedback"
-      color="secondary"
-      variant="outlined"
-      required
-      InputProps={{
-        style: {
-          borderRadius: '20px',
-          color: '#333',
-        },
-      }}
-    />
-  )}
-
+              <label htmlFor="feedback" className="container d-block" style={{ marginBottom: '6px' }}>
+                Please share your feedback
+              </label>
+              <FieldComponent
+                type="text"
+                placeholder="Share your experience or suggestions"
+                multiline
+                rows={5}
+                onChange={onChange}
+                value={details.feedback}
+                id="feedback"
+                name="feedback"
+                color="secondary"
+                variant="outlined"
+                required
+                InputProps={{ style: { borderRadius: '20px', color: isDark ? '#f5f5f5' : '#333' } }}
+              />
             </div>
 
-            <Button type="submit" variant="contained" color="success" className="my-3 mb-4" style={{ textTransform: "none", borderRadius: "15px", fontFamily: "'Poppins', sans-serif", fontSize: "1rem" }}>Submit</Button>
+            <Button
+              type="submit"
+              variant="contained"
+              color="success"
+              disabled={submitting}
+              className="my-3 mb-4"
+              style={{ textTransform: 'none', borderRadius: '15px', fontFamily: "'Poppins', sans-serif", fontSize: '1rem' }}
+            >
+              {submitting ? 'Submitting...' : 'Submit'}
+            </Button>
           </form>
         </div>
       </div>
-
     </>
-  )
-}
+  );
+};
 
-export default FeedbackForm
+export default FeedbackForm;

@@ -1,28 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import "./found.css";
-import image from "./bg.jpeg";
+import { Alert } from '@mui/material';
+import { useLocation } from 'react-router-dom';
+import './found.css';
+import image from './bg.jpeg';
 import Switch from 'react-switch';
 import dark from './darkbg.jpg';
 import { useAuth } from '../AuthContext';
 import { API_BASE_URL } from '../apiConfig';
+import { ITEM_CATEGORIES, OTHER_SUBCATEGORY, getSubcategoriesForCategory } from '../constants/categories';
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const FoundUpload = (props) => {
   const { getAuthHeaders } = useAuth();
-  const [description, setDescription] = useState('');
+  const location = useLocation();
+  const prefill = location.state?.prefill || {};
+
+  const [description, setDescription] = useState(prefill.description || '');
   const [date, setDate] = useState('');
-  const [category, setCategory] = useState('');
-  const [subcategory, setSubcategory] = useState('');
+  const [category, setCategory] = useState(prefill.category || '');
+  const [subcategory, setSubcategory] = useState(prefill.subcategory || '');
   const [itemName, setItemName] = useState('');
   const [itemImage, setItemImage] = useState(null);
-  const [place, setPlace] = useState('');
+  const [place, setPlace] = useState(prefill.place || '');
   const [ownerName, setOwnerName] = useState('');
   const [details, setDetails] = useState('');
   const [isIdentifiable, setIsIdentifiable] = useState(false);
-
-  const handleSwitchChange = (checked) => {
-    setIsIdentifiable(checked);
-  };
+  const [submitting, setSubmitting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
 
   const handleCategoryChange = (e) => {
     setCategory(e.target.value);
@@ -32,13 +38,27 @@ const FoundUpload = (props) => {
 
   const handleSubcategoryChange = (e) => {
     setSubcategory(e.target.value);
-    if (e.target.value === 'other') {
+    if (e.target.value === OTHER_SUBCATEGORY) {
       setItemName('');
     }
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    if (file && file.size > MAX_IMAGE_BYTES) {
+      setStatusMessage({ type: 'error', text: 'Image must be 5 MB or smaller.' });
+      e.target.value = '';
+      setItemImage(null);
+      return;
+    }
+    setStatusMessage({ type: '', text: '' });
+    setItemImage(file);
+  };
+
   const handleFormSubmit = async (e) => {
     e.preventDefault();
+    setStatusMessage({ type: '', text: '' });
+    setSubmitting(true);
 
     const formData = new FormData();
     formData.append('description', description);
@@ -50,19 +70,19 @@ const FoundUpload = (props) => {
     formData.append('ownerName', ownerName);
     formData.append('details', details);
     formData.append('isIdentifiable', isIdentifiable);
-    formData.append('itemImage', itemImage);
+    if (itemImage) {
+      formData.append('itemImage', itemImage);
+    }
 
-    const host = API_BASE_URL;
     try {
       const authHeaders = await getAuthHeaders();
-      await axios.post(`${host}/api/submitFoundItem`, formData, {
+      await axios.post(`${API_BASE_URL}/api/submitFoundItem`, formData, {
         headers: {
           ...authHeaders,
           'Content-Type': 'multipart/form-data',
         },
       });
 
-      // Reset form fields after successful submission
       setDescription('');
       setDate('');
       setCategory('');
@@ -73,38 +93,53 @@ const FoundUpload = (props) => {
       setOwnerName('');
       setDetails('');
       setIsIdentifiable(false);
+      setStatusMessage({ type: 'success', text: 'Found item reported successfully and added to the gallery.' });
     } catch (error) {
-      console.log('Error submitting form:', error);
+      const msg = error.response?.data?.error || error.message || 'Unable to submit found item.';
+      setStatusMessage({ type: 'error', text: msg });
+    } finally {
+      setSubmitting(false);
     }
   };
 
   useEffect(() => {
-    if (props.theme !== 'dark') {
-      document.body.style.background = `url(${image}) `;
-      document.body.style.backgroundSize = 'cover';
-    }
-    else {
-      document.body.style.background = `url(${dark}) `;
-      document.body.style.backgroundSize = 'cover';
-    }
-
+    document.body.style.background = `url(${props.theme === 'dark' ? dark : image})`;
+    document.body.style.backgroundSize = 'cover';
     return () => {
       document.body.style.background = null;
     };
   }, [props.theme]);
 
+  const isDark = props.theme === 'dark';
+  const fieldStyle = {
+    backgroundColor: isDark ? 'rgb(74 72 72)' : '',
+    color: isDark ? '#f5f5f5' : '',
+  };
+  const labelStyle = { color: isDark ? '#f5f5f5' : '' };
+  const subcategories = getSubcategoriesForCategory(category);
+
   return (
     <>
-      <h1 style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}}>Found Item details</h1>
+      <h1 style={{ color: isDark ? '#f5f5f5' : '' }}>Found Item Details</h1>
 
-      <form style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, marginBottom: '150px'}} onSubmit={handleFormSubmit}>
-        <div className="col-5" >
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="description" >Description
+      <form
+        style={{ backgroundColor: isDark ? 'rgb(74 72 72)' : '', marginBottom: '150px' }}
+        onSubmit={handleFormSubmit}
+      >
+        {statusMessage.text && (
+          <div style={{ marginBottom: '1rem' }} role="status" aria-live="polite">
+            <Alert severity={statusMessage.type}>{statusMessage.text}</Alert>
+          </div>
+        )}
+
+        <div className="col-5">
+          <label style={labelStyle} htmlFor="found-description">
+            Description
             <input
               type="text"
-              id="description"
+              id="found-description"
               value={description}
-              style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+              style={fieldStyle}
               placeholder="Enter description of the item"
               onChange={(e) => setDescription(e.target.value)}
               required
@@ -113,12 +148,13 @@ const FoundUpload = (props) => {
         </div>
 
         <div className="col-4">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="date">Date
+          <label style={labelStyle} htmlFor="found-date">
+            Date Found
             <input
               type="date"
-              id="date"
+              id="found-date"
               value={date}
-              style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+              style={fieldStyle}
               onChange={(e) => setDate(e.target.value)}
               required
             />
@@ -126,12 +162,13 @@ const FoundUpload = (props) => {
         </div>
 
         <div className="col-3">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="place">Place you Found the Item
+          <label style={labelStyle} htmlFor="found-place">
+            Place You Found the Item
             <input
               type="text"
-              id="place"
-              placeholder='Enter the place you found the item'
-              style={{ marginTop: "22px", paddingBottom: "15px",backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`, }}
+              id="found-place"
+              placeholder="Enter the place you found the item"
+              style={{ marginTop: '22px', paddingBottom: '15px', ...fieldStyle }}
               value={place}
               onChange={(e) => setPlace(e.target.value)}
               required
@@ -140,106 +177,57 @@ const FoundUpload = (props) => {
         </div>
 
         <div className="col-3">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="category">Category
-            <select className='pb-1 pt-2'
-              id="category"
+          <label style={labelStyle} htmlFor="found-category">
+            Category
+            <select
+              className="pb-1 pt-2"
+              id="found-category"
               value={category}
-              style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+              style={fieldStyle}
               onChange={handleCategoryChange}
               required
             >
               <option value="">Select category</option>
-              <option value="Cards">Cards</option>
-              <option value="Electronic Devices">Electronic Devices</option>
-              <option value="Books">Books</option>
-              <option value="Others">Others</option>
+              {ITEM_CATEGORIES.map((cat) => (
+                <option key={cat.name} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
             </select>
           </label>
         </div>
 
         {category && (
           <div className="col-3">
-            <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="subcategory">Subcategory
-              {category === 'Cards' && (
-                <select
-                  id="subcategory"
-                  value={subcategory}
-                  className='pb-1 pt-2'
-                  style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
-                  onChange={handleSubcategoryChange}
-                  required
-                >
-                  <option value="">Select subcategory</option>
-                  <option value="College ID Card">College ID Card</option>
-                  <option value="ATM Card">ATM Card</option>
-                  <option value="Driver's License">Driver's License</option>
-                  <option value="Aadhar Card">Aadhar Card</option>
-                  <option value="Any other item">Any other card</option>
-                </select>
-              )}
-
-              {category === 'Electronic Devices' && (
-                <select
-                  id="subcategory"
-                  value={subcategory}
-                  className='pb-1 pt-2'
-                  style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
-                  onChange={handleSubcategoryChange}
-                  required
-                >
-                  <option value="">Select subcategory</option>
-                  <option value="Mobile Phone">Mobile Phones</option>
-                  <option value="Laptop">Laptop</option>
-                  <option value="Smart Watch">Smart Watch</option>
-                  <option value="Charger">Charger</option>
-                  <option value="Any other item">Any other electronic device</option>
-                </select>
-              )}
-
-              {category === 'Books' && (
-                <select
-                  id="subcategory"
-                  value={subcategory}
-                  className='pb-1 pt-2'
-                  style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
-                  onChange={handleSubcategoryChange}
-                  required
-                >
-                  <option value="">Select subcategory</option>
-                  <option value="Notebook">Notebooks/Registers</option>
-                  <option value="Book">Book</option>
-                  <option value="Novel">Novel</option>
-                  <option value="Any other item">Any other book</option>
-                </select>
-              )}
-
-              {category === 'Others' && (
-                <select
-                  id="subcategory"
-                  className='pb-1 pt-2'
-                  value={subcategory}
-                  style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
-                  onChange={handleSubcategoryChange}
-                  required
-                >
-                  <option value="">Select subcategory</option>
-                  <option value="Bottle">Bottles</option>
-                  <option value="Wallet">Wallets</option>
-                  <option value="Bag">Bags</option>
-                  <option value="Any other item">Any other item</option>
-                </select>
-              )}
+            <label style={labelStyle} htmlFor="found-subcategory">
+              Subcategory
+              <select
+                id="found-subcategory"
+                value={subcategory}
+                className="pb-1 pt-2"
+                style={fieldStyle}
+                onChange={handleSubcategoryChange}
+                required
+              >
+                <option value="">Select subcategory</option>
+                {subcategories.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
         )}
 
-        {subcategory === 'Any other item' && (
+        {subcategory === OTHER_SUBCATEGORY && (
           <div className="col-3">
-            <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="itemName">Name of Item
+            <label style={labelStyle} htmlFor="found-itemName">
+              Name of Item
               <input
                 type="text"
-                id="itemName"
-                style={{ marginTop: "22px", paddingBottom: "15px",backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`, }}
+                id="found-itemName"
+                style={{ marginTop: '22px', paddingBottom: '15px', ...fieldStyle }}
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
                 required
@@ -249,57 +237,62 @@ const FoundUpload = (props) => {
         )}
 
         <div className="col-3">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="itemImage" type="file">Image
+          <label style={labelStyle} htmlFor="found-itemImage">
+            Image (max 5 MB)
             <div>
-              <input className='select pt-1'
+              <input
+                className="select pt-1"
                 type="file"
-                id="itemImage"
-                style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
-                onChange={(e) => setItemImage(e.target.files[0])}
+                id="found-itemImage"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                style={fieldStyle}
+                onChange={handleImageChange}
                 required
               />
             </div>
           </label>
         </div>
 
-        <div class="col-4">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}}>Item is Identifiable?
-            <center style={{ position: "relative", marginBottom: "8px", paddingTop: "10px" }}>
+        <div className="col-4">
+          <label style={labelStyle} htmlFor="itemIdentifiableSwitch">
+            Item is Identifiable?
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px', paddingTop: '10px' }}>
               <Switch
-                onChange={handleSwitchChange}
+                onChange={(checked) => setIsIdentifiable(checked)}
                 checked={isIdentifiable}
                 className="react-switch"
                 id="itemIdentifiableSwitch"
-                
+                aria-label="Item is identifiable"
               />
-            </center>
+            </div>
           </label>
         </div>
 
         {isIdentifiable && (
           <>
             <div className="col-3">
-              <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="ownername">Owner Name
+              <label style={labelStyle} htmlFor="found-ownerName">
+                Owner Name
                 <input
                   type="text"
-                  id="ownerName"
+                  id="found-ownerName"
                   value={ownerName}
                   placeholder="Enter owner name"
-                  style={{ marginTop: "22px", paddingBottom: "15px", backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+                  style={{ marginTop: '22px', paddingBottom: '15px', ...fieldStyle }}
                   onChange={(e) => setOwnerName(e.target.value)}
-                  
                   required
                 />
               </label>
             </div>
 
             <div className="col-3">
-              <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="anydetails">Any other details
+              <label style={labelStyle} htmlFor="found-anydetails">
+                Any Other Details
                 <input
                   type="text"
-                  id="anydetails"
-                  placeholder='Enter any other details'
-                  style={{ marginTop: "22px", paddingBottom: "15px", backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`, }}
+                  id="found-anydetails"
+                  placeholder="Enter any other details"
+                  style={{ marginTop: '22px', paddingBottom: '15px', ...fieldStyle }}
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
                 />
@@ -308,8 +301,10 @@ const FoundUpload = (props) => {
           </>
         )}
 
-        <div className='col-submit'>
-          <button type="submit" className="submitbtn" >Submit</button>
+        <div className="col-submit">
+          <button type="submit" className="submitbtn" disabled={submitting}>
+            {submitting ? 'Submitting...' : 'Submit'}
+          </button>
         </div>
       </form>
     </>

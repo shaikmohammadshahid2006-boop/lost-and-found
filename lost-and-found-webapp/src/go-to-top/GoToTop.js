@@ -1,41 +1,37 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react';
 import { FaArrowUp } from 'react-icons/fa';
-import "./goToTop.css";
+import './goToTop.css';
 
 const GoToTop = () => {
+  const [isVisible, setIsVisible] = useState(false);
 
-    const [isVisible, setIsVisible] = React.useState(false);
+  const goToBtn = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  };
 
-    const goToBtn = () => {
-        window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
-    }
-
+  useEffect(() => {
     const listenToScroll = () => {
-        const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
-        if (winScroll > 250) {
-            setIsVisible(true);
-        }
-        else {
-            setIsVisible(false);
-        }
-    }
+      const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+      setIsVisible(winScroll > 250);
+    };
 
-    useEffect(() => {
-        window.addEventListener("scroll", listenToScroll);
-        return () => window.removeEventListener("scroll", listenToScroll);
-    }, [])
+    window.addEventListener('scroll', listenToScroll, { passive: true });
+    return () => window.removeEventListener('scroll', listenToScroll);
+  }, []);
 
-    return (
-        <>
-            {isVisible && <div className="top-btn" onClick={goToBtn}>
-                <FaArrowUp className='top-btn-icon' />
-            </div>}
-        </>
-    );
+  if (!isVisible) return null;
 
+  return (
+    <button
+      type="button"
+      className="top-btn"
+      onClick={goToBtn}
+      aria-label="Scroll back to top"
+      style={{ border: 'none' }}
+    >
+      <FaArrowUp className="top-btn-icon" aria-hidden="true" />
+    </button>
+  );
 };
 
-
-
-
-export default GoToTop
+export default GoToTop;

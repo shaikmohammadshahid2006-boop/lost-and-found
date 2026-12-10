@@ -1,13 +1,19 @@
 const express = require('express');
+const { validateFeedbackPayload } = require('../validators');
+
 const router = express.Router();
 
 router.post('/', async (req, res) => {
   try {
-    const { email, feedback } = req.body;
+    const { error: validationError, value } = validateFeedbackPayload(req.body);
+    if (validationError) {
+      return res.status(400).json({ error: validationError });
+    }
+
     const { data, error } = await req.supabase
       .from('feedback')
-      .insert([{ email, feedback, user_id: req.user.id }])
-      .select()
+      .insert([{ email: value.email, feedback: value.feedback, user_id: req.user.id }])
+      .select('id, email, feedback, created_at')
       .single();
 
     if (error) {

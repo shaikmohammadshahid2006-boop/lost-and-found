@@ -1,52 +1,63 @@
 import React from 'react';
-import "./Footer.css";
+import { Link } from 'react-router-dom';
+import './Footer.css';
+
 const Footer = () => {
   return (
-    <div className="footer">
+    <footer className="footer">
       <div className="sb__footer__section__padding">
-        <div className="sb__footer-links">
+        <nav className="sb__footer-links" aria-label="Footer navigation">
           <div className="sb__footer-links_div">
-            <h4>About Us</h4>
-            <a href="/home">
+            <h4>Quick Links</h4>
+            <Link to="/home">
               <p>Home</p>
-            </a>
-            <a href="/feedback">
+            </Link>
+            <Link to="/about">
+              <p>About Us</p>
+            </Link>
+            <Link to="/faq">
+              <p>FAQ</p>
+            </Link>
+            <Link to="/feedback">
               <p>Feedback</p>
-            </a>
+            </Link>
           </div>
           <div className="sb__footer-links_div">
             <h4>Services</h4>
-            <a href="/lost">
+            <Link to="/lost">
               <p>Report Lost Item</p>
-            </a>
-            <a href="/found">
+            </Link>
+            <Link to="/found">
               <p>Report Found Item</p>
-            </a>
-            <a href="/items">
+            </Link>
+            <Link to="/items">
               <p>See Items Gallery</p>
-            </a>
-            <a href="/helpusfind">
+            </Link>
+            <Link to="/helpusfind">
               <p>Help Us Find</p>
-            </a>
+            </Link>
+            <Link to="/my-activity">
+              <p>My Activity &amp; Matches</p>
+            </Link>
           </div>
-        </div>
-        <hr></hr>
+        </nav>
+        <hr />
 
-        <div className='sb__footer-below'>
-          <div className='sb__footer-copyright'>
-            <p>
-              @{new Date().getFullYear()} Lost &amp; Found. All rights reserved.
-            </p>
+        <div className="sb__footer-below">
+          <div className="sb__footer-copyright">
+            <p>@{new Date().getFullYear()} Lost &amp; Found. All rights reserved.</p>
           </div>
-          <div className='sb__footer-below-links'>
-            <a href="/terms"><div><p>Terms & Conditions</p></div></a>
-            <a href="/terms"><div><p>Privacy</p></div></a>
-            <a href="/terms"><div><p>Security</p></div></a>
-            <a href="/terms"><div><p>Cookie Declaration</p></div></a>
+          <div className="sb__footer-below-links">
+            <Link to="/faq">
+              <div><p>Privacy &amp; Safety</p></div>
+            </Link>
+            <Link to="/about">
+              <div><p>Community Guidelines</p></div>
+            </Link>
           </div>
         </div>
       </div>
-    </div>
+    </footer>
   );
 };
 

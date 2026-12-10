@@ -1,235 +1,140 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import './details.css'
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from '@mui/material';
+import './details.css';
+import { Alert, Box, Button, CircularProgress } from '@mui/material';
 import dark from './dark.jpg';
 import { useAuth } from '../AuthContext';
 import { API_BASE_URL } from '../apiConfig';
+import { authFetchJson } from '../utils/apiClient';
+import { resolveItemImageUrl } from '../constants/categories';
+import ClaimItemDialog from '../components/ClaimItemDialog';
 
 const ItemDetails = (props) => {
-    const { getAuthHeaders } = useAuth();
+  const { getAuthHeaders } = useAuth();
+  const { id } = useParams();
 
-    const [fetched, setFetched] = useState(false);
-    const [Items, setItems] = useState([]);
-    const [open, setOpen] = useState(false);
-    const [selectedItemId, setSelectedItemId] = useState('');
-    const [details, setDetails] = useState('');
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [sapId, setSapId] = useState('');
-    const [branch, setBranch] = useState('');
-    const [year, setYear] = useState('');
-    const [contactNumber, setContactNumber] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [items, setItems] = useState([]);
+  const [claimOpen, setClaimOpen] = useState(false);
 
-    const host = API_BASE_URL;
+  useEffect(() => {
+    const controller = new AbortController();
 
-    // API call
-    const url = `${host}/getAllItems`;
-    useEffect(() => {
-        async function fetchData() {
-            try {
-                const authHeaders = await getAuthHeaders();
-                const response = await fetch(url, {
-                    method: "POST",
-                    headers: {
-                        ...authHeaders,
-                        "Content-Type": "application/json",
-                    }
-                });
-                if (!response.ok) {
-                    throw new Error('Failed to fetch items');
-                }
-                const json = await response.json();
-                setItems(json);
-                setFetched(true);
-
-            } catch (error) {
-                console.log(error.message);
-            }
+    async function fetchData() {
+      setLoading(true);
+      setErrorMsg('');
+      try {
+        const json = await authFetchJson('/getAllItems', getAuthHeaders, {
+          method: 'POST',
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setItems(Array.isArray(json) ? json : []);
         }
-        fetchData();
-    }, [url, getAuthHeaders]);
-
-    useEffect(() => {
-        if (props.theme === 'dark') {
-            document.body.style.background = `url(${dark}) `;
-            document.body.style.backgroundSize = 'cover';
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setErrorMsg(error.message || 'Failed to load item details.');
         }
-
-        return () => {
-            document.body.style.background = null;
-        };
-    }, [props.theme]);
-
-
-    //handle claim
-    const handleClaimItem = (itemId) => {
-        setSelectedItemId(itemId);
-        setOpen(true);
-    };
-
-    const handleClose = () => {
-        setOpen(false);
-        setSelectedItemId('');
-        setDetails('');
-        setName('');
-        setEmail('');
-        setSapId('');
-        setBranch('');
-        setYear('');
-        setContactNumber('');
-    };
-
-    const handleSubmit = async () => {
-        try {
-            // Validate mandatory fields
-            if (!details || !name || !email || !sapId || !contactNumber) {
-                console.error('Mandatory fields are missing');
-                return;
-            }
-
-            console.log('Claiming item:', selectedItemId);
-
-            const authHeaders = await getAuthHeaders();
-            const response = await fetch(`${host}/claimItem/${selectedItemId}`, {
-                method: 'POST',
-                headers: {
-                    ...authHeaders,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    details,
-                    name,
-                    email,
-                    sapId,
-                    branch,
-                    year,
-                    contactNumber,
-                }),
-            });
-
-            if (response.ok) {
-                console.log('Item claimed successfully');
-                props.func(true);
-            } else {
-                console.error('Failed to claim item');
-            }
-
-            handleClose();
-        } catch (error) {
-            console.log(error.message);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
         }
+      }
+    }
+
+    fetchData();
+    return () => controller.abort();
+  }, [getAuthHeaders]);
+
+  useEffect(() => {
+    if (props.theme === 'dark') {
+      document.body.style.background = `url(${dark})`;
+      document.body.style.backgroundSize = 'cover';
+    }
+    return () => {
+      document.body.style.background = null;
     };
+  }, [props.theme]);
 
-    const { id } = useParams();
-    const item = Items.find(item => item._id === id);
+  const item = items.find((entry) => entry._id === id);
+  const isDark = props.theme === 'dark';
 
+  if (loading) {
     return (
-        <>
-            {fetched &&
-                (<div className='card-wrapper' style={{ marginBottom: '150px' }}>
-                    <div className="cards" >
-                        <div className="image">
-                            <img
-                                src={
-                                    item.itemImage && item.itemImage.startsWith('http')
-                                        ? item.itemImage
-                                        : `${host}/foundItemImages/${item.itemImage}`
-                                }
-                                alt="item"
-                            />
-                        </div>
-                        <div class="content">
-                            <h2 className={`title ${props.theme === 'dark' ? 'dark-mode' : ''}`} style={{ color: `${props.theme === 'dark' ? '#f5f5f5' : ''}` }}>{item.subcategory}</h2>
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }} role="status" aria-label="Loading item details">
+        <CircularProgress color="secondary" />
+      </Box>
+    );
+  }
 
-                            <div class="detail" style={{ color: `${props.theme === 'dark' ? '#f5f5f5' : ''}` }}>
-                                <h2 style={{ color: `${props.theme === 'dark' ? '#f5f5f5' : ''}` }}>Description: </h2>
-                                <p >{item.description}</p>
+  if (errorMsg || !item) {
+    return (
+      <Box sx={{ maxWidth: 600, mx: 'auto', px: 2, py: 6 }}>
+        <Alert severity={errorMsg ? 'error' : 'info'}>
+          {errorMsg || 'This item could not be found or has already been claimed.'}
+        </Alert>
+      </Box>
+    );
+  }
 
-                                <ul>
-                                    <li style={{ paddingBottom: "1rem", paddingTop: "1rem" }}><i className="fa-solid fa-location-dot" style={{ color: "red", fontSize: "30px", paddingRight: "1rem" }}></i> Place: <span style={{ color: `${props.theme === 'dark' ? '#f5f5f5' : 'black'}` }}>{item.place}</span></li>
-                                    <li style={{ paddingBottom: "1rem" }}><i class="fa-solid fa-calendar-days" style={{ color: "red", fontSize: "30px", paddingRight: "1rem" }}></i> Date: <span style={{ color: `${props.theme === 'dark' ? '#f5f5f5' : 'black'}` }}>{item.date}</span></li>
-                                </ul>
-                            </div>
+  return (
+    <>
+      <div className="card-wrapper" style={{ marginBottom: '150px' }}>
+        <div className="cards">
+          <div className="image">
+            <img
+              src={resolveItemImageUrl(item.itemImage, 'foundItemImages', API_BASE_URL)}
+              alt={item.description || item.subcategory || 'Found item photo'}
+            />
+          </div>
+          <div className="content">
+            <h1
+              className={`title ${isDark ? 'dark-mode' : ''}`}
+              style={{ color: isDark ? '#f5f5f5' : '' }}
+            >
+              {item.subcategory}
+            </h1>
 
-                            <div class="info">
-                                <Button className="bt" style={{ textTransform: "none", fontFamily: "'Poppins', sans-serif", borderRadius: "10px" }} variant="contained" color="secondary" onClick={() => handleClaimItem(item._id)}> Claim Item </Button>
-                            </div>
-                        </div>
+            <div className="detail" style={{ color: isDark ? '#f5f5f5' : '' }}>
+              <h2 style={{ color: isDark ? '#f5f5f5' : '' }}>Description:</h2>
+              <p>{item.description}</p>
 
-                    </div>
-                </div >
-                )}
-                <Dialog open={open} onClose={handleClose}>
-            <DialogTitle>Enter Your Details</DialogTitle>
-            <DialogContent>
-              <TextField
-                label="Details"
-                value={details}
-                onChange={(e) => setDetails(e.target.value)}
-                multiline
-                rows={4}
-                required
-                fullWidth
-                margin="normal"
-              />
-              <TextField
-                label="Name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                fullWidth
-                margin="normal"
-              />
-              <TextField
-                label="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                fullWidth
-                margin="normal"
-              />
-              <TextField
-                label="SAP ID"
-                value={sapId}
-                onChange={(e) => setSapId(e.target.value)}
-                required
-                fullWidth
-                margin="normal"
-              />
-              <TextField
-                label="Branch"
-                value={branch}
-                onChange={(e) => setBranch(e.target.value)}
-                fullWidth
-                margin="normal"
-              />
-              <TextField
-                label="Year"
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                fullWidth
-                margin="normal"
-              />
-              <TextField
-                label="Contact Number"
-                value={contactNumber}
-                onChange={(e) => setContactNumber(e.target.value)}
-                required
-                fullWidth
-                margin="normal"
-              />
-            </DialogContent>
-            <DialogActions>
-              <Button onClick={handleClose}>Cancel</Button>
-              <Button onClick={handleSubmit} variant="contained" color="primary">
-                Claim
+              <ul>
+                <li style={{ paddingBottom: '1rem', paddingTop: '1rem' }}>
+                  <i className="fa-solid fa-location-dot" style={{ color: 'red', fontSize: '30px', paddingRight: '1rem' }} aria-hidden="true" />
+                  Place: <span style={{ color: isDark ? '#f5f5f5' : 'black' }}>{item.place}</span>
+                </li>
+                <li style={{ paddingBottom: '1rem' }}>
+                  <i className="fa-solid fa-calendar-days" style={{ color: 'red', fontSize: '30px', paddingRight: '1rem' }} aria-hidden="true" />
+                  Date: <span style={{ color: isDark ? '#f5f5f5' : 'black' }}>{item.date}</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="info">
+              <Button
+                className="bt"
+                style={{ textTransform: 'none', fontFamily: "'Poppins', sans-serif", borderRadius: '10px' }}
+                variant="contained"
+                color="secondary"
+                onClick={() => setClaimOpen(true)}
+              >
+                Claim Item
               </Button>
-            </DialogActions>
-          </Dialog>
+            </div>
+          </div>
+        </div>
+      </div>
 
-        </>
-    )
-}
+      <ClaimItemDialog
+        open={claimOpen}
+        itemId={item._id}
+        onClose={() => setClaimOpen(false)}
+        onClaimed={() => props.func(true)}
+      />
+    </>
+  );
+};
 
-export default ItemDetails
+export default ItemDetails;

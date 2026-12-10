@@ -1,72 +1,99 @@
+import React, { useEffect, useState } from 'react';
+import './Faq.css';
+import image from './bg.jpg';
 
-import React, { useEffect } from 'react'
-import './Faq.css'
-import image from "./bg.jpg";
+const FAQ_ITEMS = [
+  {
+    question: 'How does the Lost and Found web app work?',
+    answer:
+      'Our Lost and Found web app lets users report lost items, submit found items with photos, search across categories, and claim verified matches.',
+  },
+  {
+    question: "What should I do if I've lost something?",
+    answer:
+      'Sign in, report the lost item with accurate details, and check the Found Items gallery and My Activity smart matches regularly.',
+  },
+  {
+    question: 'Can I search for a lost item without creating an account?',
+    answer:
+      'No. Creating an account and verifying your email keeps this public lost-and-found platform safe and prevents spam.',
+  },
+  {
+    question: 'What should I do if I find a lost item?',
+    answer:
+      'Sign in, open Report Found Item, upload a clear photo, and enter the location and description so the owner can find and claim it.',
+  },
+  {
+    question: 'How long does it usually take to find a lost item?',
+    answer:
+      'Recovery time depends on item uniqueness and description accuracy. Detailed descriptions and photos improve automatic matching.',
+  },
+  {
+    question: 'Is my personal information secure?',
+    answer:
+      'Yes. Authentication is enforced via verified Supabase Auth JWTs and Postgres Row Level Security so only authorized users access protected data.',
+  },
+];
 
 const Faq = (props) => {
+  const [activeIndex, setActiveIndex] = useState(null);
 
-    const faq = [
-        { question: "How does the Lost and Found web app work?", answer: "Our Lost and Found web app provides a platform for users to report lost items and search for their missing possessions. Users can create a profile, submit details about their lost item, and browse through the found items listed on our platform. The app uses the entered details to identify potential matches and connect the owners with the finders." },
-        { question: "What should I do if I've lost something?", answer: "If you've lost something, log in to your account on our web app and report the lost item with as many details as possible. This helps increase the chances of a successful match. We recommend regularly checking our platform for updates on items gallery that match your description." },
-        { question: "Can I search for a lost item without creating an account?", answer: "No you cannot. Creating an account and verifying your email keeps this public lost-and-found platform safe and prevents spam. Having an account also allows you to receive notifications and communicate with the finder of a potential match." },
-        { question: "What should I do if I find a lost item?", answer: "If you find a lost item, please create an account on our web app and report the found item with accurate details. You have to upload a photo of the item to help with identification. This was you will help and owner find their lost item." },
-        { question: "How long does it usually take to find a lost item? ", answer: "The time it takes to find a lost item can vary depending on various factors such as the uniqueness of the item, the accuracy of the description, and the availability of potential matches. We encourage users to regularly check our platform and update their lost item reports with any additional details." },
-        { question: "Is my personal information secure?", answer: "We take user privacy and data security seriously. We have implemented measures to safeguard your personal information. Only registered users with verified accounts have access to specific details of lost and found items. We recommend reviewing our privacy policy for more information on data protection." },
-        { question: "What if I have further questions or need assistance?", answer: "If you have any additional questions, need assistance, or encounter any issues with our web app, please reach out to our support team. You can contact us through the provided channels, such as email or the support section on our website." }
-    ];
+  const handleToggle = (index) => {
+    setActiveIndex((prev) => (prev === index ? null : index));
+  };
 
-    const [activeIndex, setActiveIndex] = React.useState(null);
-
-    const handleIsClick = (index) => {
-        setActiveIndex(index === activeIndex ? null : index);
+  useEffect(() => {
+    if (props.theme !== 'dark') {
+      document.body.style.background = `url(${image})`;
+    } else {
+      document.body.style.background = `linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url(${image})`;
     }
+    return () => {
+      document.body.style.background = null;
+    };
+  }, [props.theme]);
 
-    useEffect(() => {
+  return (
+    <div>
+      <section style={{ color: props.theme === 'dark' ? '#f5f5f5' : '#333', marginBottom: '150px' }}>
+        <h1 className="title my-4">FAQs</h1>
 
-        if(props.theme !== 'dark')
-        {
-            document.body.style.background = `url(${image}) `;
-        }
-        else{
-            document.body.style.background = `linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url(${image})`;
-        }
-        // document.body.style.backgroundSize = 'cover';
-        return () => {
-            document.body.style.background = null;
-        };
-    }, [props.theme]);
-
-    return (
-        <div>
-            <section style={{color: `${props.theme === 'dark' ? '#f5f5f5' : '#333'}`, marginBottom: '150px'}}>
-                <h2 className='title my-4'>FAQs</h2>
-
-                <div style={{ backgroundColor: `${props.theme === 'dark' ? '#333' : 'whitesmoke'}`, paddingLeft: "20px", borderRadius: "20px", paddingRight: "20px", paddingBottom: "50px", marginBottom:"50px"}}>
-                    {faq.map((item, index) => (
-                        <div key={index} onClick={() => handleIsClick(index)} className={`faq ${activeIndex === index ? 'active' : ''}`}>
-                            <div className="question">
-                                <h3>{item.question}</h3>
-
-                                <svg width="15" height="10" viewBox="0 0 42 25">
-                                    <path
-                                        d="M3 3L21 21L39  3"
-                                        stroke='white'
-                                        stroke-width="7"
-                                        stroke-linecap="round"
-                                    />
-                                </svg>
-                            </div>
-                            <div className="answer">
-                                <p>{item.answer}</p>
-                            </div>
-                        </div>
-
-                    ))}
-
+        <div
+          style={{
+            backgroundColor: props.theme === 'dark' ? '#333' : 'whitesmoke',
+            paddingLeft: '20px',
+            borderRadius: '20px',
+            paddingRight: '20px',
+            paddingBottom: '50px',
+            marginBottom: '50px',
+          }}
+        >
+          {FAQ_ITEMS.map((item, index) => {
+            const isOpen = activeIndex === index;
+            return (
+              <div key={item.question} className={`faq ${isOpen ? 'active' : ''}`}>
+                <button
+                  type="button"
+                  className="question icon-button-reset"
+                  style={{ width: '100%', textAlign: 'left', justifyContent: 'space-between' }}
+                  onClick={() => handleToggle(index)}
+                  aria-expanded={isOpen}
+                >
+                  <h3>{item.question}</h3>
+                  <svg width="15" height="10" viewBox="0 0 42 25" aria-hidden="true">
+                    <path d="M3 3L21 21L39 3" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
+                  </svg>
+                </button>
+                <div className="answer">
+                  <p>{item.answer}</p>
                 </div>
-            </section>
+              </div>
+            );
+          })}
         </div>
-    )
-}
+      </section>
+    </div>
+  );
+};
 
-export default Faq
+export default Faq;

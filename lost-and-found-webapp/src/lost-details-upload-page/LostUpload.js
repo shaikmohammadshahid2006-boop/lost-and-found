@@ -1,26 +1,46 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { Alert } from '@mui/material';
 import './lost.css';
 import image from './bg.jpeg';
 import dark from './darkbg.jpg';
 import { useAuth } from '../AuthContext';
 import { API_BASE_URL } from '../apiConfig';
+import { ITEM_CATEGORIES, OTHER_SUBCATEGORY, getSubcategoriesForCategory } from '../constants/categories';
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const LostUpload = (props) => {
-  const { getAuthHeaders } = useAuth();
+  const { getAuthHeaders, user } = useAuth();
   const [description, setDescription] = useState('');
   const [date, setDate] = useState('');
   const [phone, setPhone] = useState('');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(user?.user_metadata?.full_name || '');
   const [sapId, setSapId] = useState('');
   const [category, setCategory] = useState('');
   const [subcategory, setSubcategory] = useState('');
   const [itemName, setItemName] = useState('');
   const [itemImage, setItemImage] = useState(null);
   const [place, setPlace] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
+
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    if (file && file.size > MAX_IMAGE_BYTES) {
+      setStatusMessage({ type: 'error', text: 'Image must be 5 MB or smaller.' });
+      e.target.value = '';
+      setItemImage(null);
+      return;
+    }
+    setStatusMessage({ type: '', text: '' });
+    setItemImage(file);
+  };
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
+    setStatusMessage({ type: '', text: '' });
+    setSubmitting(true);
 
     const formData = new FormData();
     formData.append('description', description);
@@ -31,32 +51,38 @@ const LostUpload = (props) => {
     formData.append('category', category);
     formData.append('subcategory', subcategory);
     formData.append('itemName', itemName);
-    formData.append('itemImage', itemImage);
+    if (itemImage) {
+      formData.append('itemImage', itemImage);
+    }
     formData.append('place', place);
 
-    const host = API_BASE_URL;
     try {
       const authHeaders = await getAuthHeaders();
-      await axios.post(`${host}/api/submitLostItem`, formData, {
+      await axios.post(`${API_BASE_URL}/api/submitLostItem`, formData, {
         headers: {
           ...authHeaders,
           'Content-Type': 'multipart/form-data',
         },
       });
 
-      // Reset form fields after successful submission
       setDescription('');
       setDate('');
       setPhone('');
-      setName('');
       setSapId('');
       setCategory('');
       setSubcategory('');
       setItemName('');
       setItemImage(null);
       setPlace('');
+      setStatusMessage({
+        type: 'success',
+        text: 'Lost item report submitted! Check My Activity for automatic matches.',
+      });
     } catch (error) {
-      console.log('Error submitting form:', error);
+      const msg = error.response?.data?.error || error.message || 'Unable to submit lost item.';
+      setStatusMessage({ type: 'error', text: msg });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -68,112 +94,48 @@ const LostUpload = (props) => {
 
   const handleSubcategoryChange = (e) => {
     setSubcategory(e.target.value);
-    if (e.target.value === 'other') {
+    if (e.target.value === OTHER_SUBCATEGORY) {
       setItemName('');
     }
   };
 
   useEffect(() => {
-    if (props.theme !== 'dark') {
-      document.body.style.background = `url(${image}) `;
-      document.body.style.backgroundSize = 'cover';
-    }
-    else {
-      document.body.style.background = `url(${dark}) `;
-      document.body.style.backgroundSize = 'cover';
-    }
-
+    document.body.style.background = `url(${props.theme === 'dark' ? dark : image})`;
+    document.body.style.backgroundSize = 'cover';
     return () => {
       document.body.style.background = null;
     };
   }, [props.theme]);
 
-  const renderSubcategoryOptions = () => {
-    switch (category) {
-      case 'Cards':
-        return (
-          <select style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
-            id="subcategory"
-            value={subcategory}
-            className="pb-1 pt-2"
-            onChange={handleSubcategoryChange}
-            required
-          >
-            <option value="">Select subcategory</option>
-            <option value="College ID Card">College ID Card</option>
-            <option value="ATM Card">ATM Card</option>
-            <option value="Driver's License">Driver's License</option>
-            <option value="Aadhar Card">Aadhar Card</option>
-            <option value="other">Any other card</option>
-          </select>
-        );
-      case 'Electronic Devices':
-        return (
-          <select style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
-            id="subcategory"
-            value={subcategory}
-            className="pb-1 pt-2"
-            onChange={handleSubcategoryChange}
-            required
-          >
-            <option value="">Select subcategory</option>
-            <option value="Mobile Phone">Mobile Phones</option>
-            <option value="Laptop">Laptop</option>
-            <option value="Smart Watch">Smart Watch</option>
-            <option value="Charger">Charger</option>
-            <option value="other">Any other electronic device</option>
-          </select>
-        );
-      case 'Books':
-        return (
-          <select style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
-            id="subcategory"
-            value={subcategory}
-            className="pb-1 pt-2"
-            onChange={handleSubcategoryChange}
-            required
-          >
-            <option value="">Select subcategory</option>
-            <option value="Notebook">Notebooks/Registers</option>
-            <option value="Book">Book</option>
-            <option value="Novel">Novel</option>
-            <option value="other">Any other book</option>
-          </select>
-        );
-
-      case 'Others':
-        return (
-          <select style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
-            id="subcategory"
-            className="pb-1 pt-2"
-            value={subcategory}
-            onChange={handleSubcategoryChange}
-            required
-          >
-            <option value="">Select subcategory</option>
-            <option value="Bottle">Bottles</option>
-            <option value="Wallet">Wallets</option>
-            <option value="Bag">Bags</option>
-            <option value="other">Any other item</option>
-          </select>
-        );
-
-      default:
-        return null;
-    }
+  const isDark = props.theme === 'dark';
+  const fieldStyle = {
+    backgroundColor: isDark ? 'rgb(74 72 72)' : '',
+    color: isDark ? '#f5f5f5' : '',
   };
+  const labelStyle = { color: isDark ? '#f5f5f5' : '' };
+  const subcategories = getSubcategoriesForCategory(category);
 
   return (
     <>
-      <h1 style={{color: `${props.theme === 'dark' ? '#f5f5f5' : '#333'}`}}>Lost Item details</h1>
+      <h1 style={{ color: isDark ? '#f5f5f5' : '#333' }}>Lost Item Details</h1>
 
-      <form style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}` , marginBottom: '150px'}} onSubmit={handleFormSubmit}>
+      <form
+        style={{ backgroundColor: isDark ? 'rgb(74 72 72)' : '', marginBottom: '150px' }}
+        onSubmit={handleFormSubmit}
+      >
+        {statusMessage.text && (
+          <div style={{ marginBottom: '1rem' }} role="status" aria-live="polite">
+            <Alert severity={statusMessage.type}>{statusMessage.text}</Alert>
+          </div>
+        )}
+
         <div className="col-5">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="description">
+          <label style={labelStyle} htmlFor="lost-description">
             Description
-            <input style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+            <input
+              style={fieldStyle}
               type="text"
-              id="description"
+              id="lost-description"
               value={description}
               placeholder="Enter description of the item"
               onChange={(e) => setDescription(e.target.value)}
@@ -183,11 +145,12 @@ const LostUpload = (props) => {
         </div>
 
         <div className="col-4">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="date">
-            Date
-            <input style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+          <label style={labelStyle} htmlFor="lost-date">
+            Date Lost
+            <input
+              style={fieldStyle}
               type="date"
-              id="date"
+              id="lost-date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
@@ -196,11 +159,12 @@ const LostUpload = (props) => {
         </div>
 
         <div className="col-3">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="phone">
+          <label style={labelStyle} htmlFor="lost-phone">
             Phone No.
-            <input style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+            <input
+              style={fieldStyle}
               type="tel"
-              id="phone"
+              id="lost-phone"
               value={phone}
               placeholder="Enter your phone number"
               onChange={(e) => setPhone(e.target.value)}
@@ -210,11 +174,12 @@ const LostUpload = (props) => {
         </div>
 
         <div className="col-3">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="name">
-            Name
-            <input style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+          <label style={labelStyle} htmlFor="lost-name">
+            Your Name
+            <input
+              style={fieldStyle}
               type="text"
-              id="name"
+              id="lost-name"
               value={name}
               placeholder="Enter your name"
               onChange={(e) => setName(e.target.value)}
@@ -224,55 +189,71 @@ const LostUpload = (props) => {
         </div>
 
         <div className="col-3">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="sapId">
-            SAP ID
-            <input style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+          <label style={labelStyle} htmlFor="lost-refId">
+            Reference / ID Number (Optional)
+            <input
+              style={fieldStyle}
               type="text"
-              id="sapId"
+              id="lost-refId"
               value={sapId}
-              placeholder="Enter your SAP ID"
+              placeholder="Optional reference or ID number"
               onChange={(e) => setSapId(e.target.value)}
-              required
             />
           </label>
         </div>
 
         <div className="col-3">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="category">
+          <label style={labelStyle} htmlFor="lost-category">
             Category
-            <select style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+            <select
+              style={fieldStyle}
               className="pb-1 pt-2"
-              id="category"
+              id="lost-category"
               value={category}
               onChange={handleCategoryChange}
               required
             >
               <option value="">Select category</option>
-              <option value="Cards">Cards</option>
-              <option value="Electronic Devices">Electronic Devices</option>
-              <option value="Books">Books</option>
-              <option value="Others">Others</option>
+              {ITEM_CATEGORIES.map((cat) => (
+                <option key={cat.name} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
             </select>
           </label>
         </div>
 
         {category && (
           <div className="col-3">
-            <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="subcategory">
+            <label style={labelStyle} htmlFor="lost-subcategory">
               Subcategory
-              {renderSubcategoryOptions()}
+              <select
+                style={fieldStyle}
+                id="lost-subcategory"
+                className="pb-1 pt-2"
+                value={subcategory}
+                onChange={handleSubcategoryChange}
+                required
+              >
+                <option value="">Select subcategory</option>
+                {subcategories.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
         )}
 
-        {subcategory === 'other' && (
+        {subcategory === OTHER_SUBCATEGORY && (
           <div className="col-3">
-            <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="itemName">
+            <label style={labelStyle} htmlFor="lost-itemName">
               Name of Item
-              <input 
+              <input
                 type="text"
-                id="itemName"
-                style={{ marginTop: '22px', paddingBottom: '15px' , backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}}
+                id="lost-itemName"
+                style={{ marginTop: '22px', paddingBottom: '15px', ...fieldStyle }}
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
                 required
@@ -282,27 +263,29 @@ const LostUpload = (props) => {
         )}
 
         <div className="col-3">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="itemImage" type="file">
-            Image
+          <label style={labelStyle} htmlFor="lost-itemImage">
+            Image (Optional, max 5 MB)
             <div>
-              <input style={{backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`,}}
+              <input
+                style={fieldStyle}
                 className="select pt-1"
                 type="file"
-                id="itemImage"
-                onChange={(e) => setItemImage(e.target.files[0])}
+                id="lost-itemImage"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleImageChange}
               />
             </div>
           </label>
         </div>
 
         <div className="col-3">
-          <label style={{color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}} htmlFor="place">
-            Place you Lost the Item
-            <input 
+          <label style={labelStyle} htmlFor="lost-place">
+            Place You Lost the Item
+            <input
               type="text"
-              id="place"
+              id="lost-place"
               placeholder="Enter the place you lost the item"
-              style={{ marginTop: '22px', paddingBottom: '15px' , backgroundColor: `${props.theme === 'dark' ? 'rgb(74 72 72)' : ''}`, color: `${props.theme === 'dark' ? '#f5f5f5' : ''}`}}
+              style={{ marginTop: '22px', paddingBottom: '15px', ...fieldStyle }}
               value={place}
               onChange={(e) => setPlace(e.target.value)}
             />
@@ -310,8 +293,8 @@ const LostUpload = (props) => {
         </div>
 
         <div className="col-submit">
-          <button type="submit" className="submitbtn">
-            Submit
+          <button type="submit" className="submitbtn" disabled={submitting}>
+            {submitting ? 'Submitting...' : 'Submit'}
           </button>
         </div>
       </form>
